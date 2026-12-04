@@ -7,6 +7,10 @@
 //      game build; the SDK script itself is loaded at runtime by
 //      src/crazygames.js, only on the portal, and is the one exception.
 //   2. No docs links: the GDD link is removed (docs/ is not in the ZIP).
+//   3. No custom Fullscreen button: CrazyGames provides fullscreen itself
+//      and prohibits custom in-game fullscreen buttons, so the btnFull
+//      line is stripped from index.html in the portal build only.
+//      ui.js guards a missing btnFull, so the base game is unaffected.
 // Nothing else changes — same code, same art, same levels. Run:
 //   npm run build:crazygames
 // Then zip dist-crazygames/ and upload that ZIP on developers.crazygames.com.
@@ -35,12 +39,13 @@ function walk(dir, base = '') {
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, 'src'), { recursive: true });
 
-// 1. index.html — strip external fonts + docs link.
+// 1. index.html — strip external fonts + docs link + Fullscreen button.
 let html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 html = html
   .split('\n')
   .filter((line) => !line.includes('fonts.googleapis.com') && !line.includes('fonts.gstatic.com'))
   .filter((line) => !line.includes('docs/GDD.md'))
+  .filter((line) => !line.includes('id="btnFull"'))
   .join('\n');
 writeFileSync(join(OUT, 'index.html'), html);
 

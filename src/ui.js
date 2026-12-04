@@ -23,7 +23,11 @@ export function initUI(callbacks) {
     if (AU.master) AU.master.gain.value = AU.muted ? 0 : 0.5;
     this.textContent = AU.muted ? '🔇 Sound: Off' : '🔊 Sound: On';
   });
-  btnFull.addEventListener('click', () => {
+  // Note: btnFull is stripped from the CrazyGames portal build (CrazyGames
+  // provides fullscreen itself and prohibits custom fullscreen buttons),
+  // so guard it here - the base game keeps the button, the portal build
+  // simply has no element to wire up.
+  if (btnFull) btnFull.addEventListener('click', () => {
     const el = document.querySelector('.game-frame');
     if (el.requestFullscreen) el.requestFullscreen();
     else {
