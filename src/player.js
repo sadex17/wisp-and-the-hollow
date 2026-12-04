@@ -131,8 +131,11 @@ export function updatePlayer(dt) {
     });
   }
 
-  /* Pits. */
-  if (p.y > VH + 160) {
+  /* Pits. Guarded by !p.dead: without it, a player who dies in a pit
+     re-runs this block every frame, hp goes deeply negative and
+     G.winT is reset to 1.0 forever, so the game-over screen never
+     appears (soft-lock, found while recording preview videos). */
+  if (!p.dead && p.y > VH + 160) {
     p.hp--;
     AU.sfx.hurt();
     shake(0.5);
@@ -140,8 +143,9 @@ export function updatePlayer(dt) {
     else { respawnAtCheckpoint(); showMsg('The Hollow spits you back out… −1 heart', 2); }
   }
 
-  /* Lost Wisps. */
-  W.wisps.forEach((wsp) => {
+  /* Lost Wisps. A dead player cannot collect (no pickup during the
+     1.1 s death window). */
+  if (!p.dead) W.wisps.forEach((wsp) => {
     if (wsp.taken) return;
     wsp.t += dt;
     const dx = (p.x + p.w / 2) - wsp.x;
@@ -194,8 +198,9 @@ export function updatePlayer(dt) {
     G.parts.push({ x: pip.x, y: pip.y + 6, vx: (Math.random() - 0.5) * 20, vy: 14, life: 0.5, t: 0, col: PAL.wisp, sz: 1.8, grav: 0 });
   }
 
-  /* Boss trigger — crossing the arena line wakes the Hollow King. */
-  if (!G.bossStarted && p.x > 3760) {
+  /* Boss trigger — crossing the arena line wakes the Hollow King.
+     A dead corpse sliding past must not wake him. */
+  if (!p.dead && !G.bossStarted && p.x > 3760) {
     G.bossStarted = true;
     G.boss.active = true;
     G.boss.state = 'idle';
