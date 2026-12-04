@@ -95,6 +95,18 @@ Mossy ground · one-way branch platforms · thorn hazards · breakable crates ·
 
 Post plan, all done in-canvas: parallax, vignette, lantern glow (radial light pools), hurt flash, and a subtle paper-grain overlay on the page itself. No shaders, no image files — every shape is a Canvas path with an ink stroke.
 
+### HD art system (v0.2.0 — shipped)
+
+The procedural art is now HD, not a stand-in. Full spec in `assets/README.md`; the short version:
+
+- **2× supersampling:** canvas backing store 1920×1080 (`src/core.js` `HD = 2`), context scaled 2× every frame in `render()`. Game code still draws in logical 960×540.
+- **Milo poses:** idle bob, 4-frame run cycle (10 fps), jump tuck, fall, attack swing, hurt flash — pose derived from physics state in `miloPose()`. Plus eye-blink every ~3 s, hair highlight strands, double-jump rim light, shoe laces, tee shading.
+- **Pip:** glow halo, squash-and-stretch, wisp tail.
+- **Enemies/boss:** ground shadows, crown glow, phase-2 pink eyes.
+- **Background:** 3 parallax layers (0.12× / 0.3× / 0.55×) + foreground grass strip (1.15×), moon glow, god-rays, glowing fireflies, moss/pebble ground detail.
+- **Particles:** shaped — wisp sparks are 4-point stars, ink bursts are tumbling leaf diamonds.
+- The hand-drawn PNG sprite sheets in `assets/README.md` remain the next art step; they must match these poses frame-for-frame so the silhouette and feel do not change.
+
 ---
 
 ## Phase 3 — Level Design: "The Hollow Woods" (vertical slice)
@@ -187,3 +199,30 @@ All values live in one place: `src/config.js` (`TUN`).
 ### How to play
 
 Click/tap the game and press **Enter** (or tap Start). Move with **A**/**D**, jump with **Space**, swing with **J**, shoot with **L**, dash with **K**. On a phone, the on-screen buttons appear automatically. Light every lantern, find all 6 wisps — including the one behind the cracked wall in Room 2 — and take the Hollow King's crown back.
+
+---
+
+## Phase 6 — Portal builds: CrazyGames (v0.2.0 — code-ready, not submitted)
+
+Full guide: [`docs/crazygames.md`](crazygames.md).
+
+- **One codebase, two builds.** `npm run build:crazygames` produces
+  `dist-crazygames/` (gitignored): the base game with Google Fonts
+  stripped (portals reject external resources) and the docs link
+  removed. ~100 KB total, far under the 50 MB limit.
+- **Guarded SDK** (`src/crazygames.js`): loads the CrazyGames SDK v3
+  only on `*.crazygames.com` or with `?portal=crazygames`. Off-portal
+  every call is a no-op — the base game can never break from the SDK.
+- **Events wired in `src/main.js`:** `loadingFinished` after the first
+  frame; `gameplayStart` on run start/resume; `gameplayStop` on pause /
+  game over / win; `happytime` on win; throttled midgame ad (1 per
+  90 s, fire-and-forget) on game over / win.
+- **Submission:** free developer account on `developers.crazygames.com`
+  → upload the ZIP → QA → Basic Launch (7–21 days, no revenue) →
+  Full Launch (ads on). Optional +50% for 2-month exclusivity.
+- **Payout pre-check (do first):** €100 minimum via Tipalti. Grey USD
+  does **not** work for Algeria — only a EUR wire to a Grey EUR IBAN
+  could work, and whether Tipalti offers it for Payment Country =
+  Algeria is unverified. Test it in the Developer Portal before
+  counting on the route. PayPal cannot receive in Algeria; Binance
+  P2P to DZD is illegal (Law 25-10). See `docs/crazygames.md` §5.

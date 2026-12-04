@@ -1,8 +1,39 @@
-# assets/ — HD Art Upgrade Plan
+# assets/ — HD Art
 
-> **Status: planned, not started.** The game currently ships with **zero asset files** — every sprite is drawn procedurally in `src/art.js`. This folder is the home for the high-quality, hand-drawn replacement art, in exactly the same style as the procedural version. Nothing here is loaded by the game yet.
+> **Status: HD procedural sprites shipped (v0.2.0).** The game still
+> ships with **zero asset files** — but the procedural art in
+> `src/art.js` is now true HD: the canvas backing store is 1920×1080
+> (2× the logical 960×540 viewport, see `src/core.js` `HD = 2`), every
+> sprite is drawn with supersampled ink lines, two-tone shading, rim
+> light and ground shadows, Milo has distinct animation poses (idle
+> bob, 4-frame run cycle, jump tuck, fall, attack swing, hurt flash,
+> natural eye-blink), and the background is 3 parallax layers plus a
+> foreground grass strip. This folder remains the home for the
+> hand-drawn PNG sprite-sheet replacement described below — same style,
+> higher quality, drawn by hand instead of by code.
 
-## Goal
+## What the HD procedural system already does
+
+- **2× supersampling:** `core.js` sets the canvas to 1920×1080 and
+  `art.js` `render()` scales the context 2× every frame. All game code
+  still draws in logical 960×540 coordinates — the HD is free.
+- **Milo poses** (`miloPose()` in `src/art.js`): pose is derived from
+  physics state, never from timers alone — idle / run (4 frames) /
+  jump / fall / attack / hurt. Details: hair highlight strands,
+  double-jump wisp-green rim light, shoe laces, tee shading, skull-mask
+  cheek shadow, eye shine, blink every ~3 s.
+- **Pip:** glow halo, squash-and-stretch cycle, wisp tail, top highlight.
+- **Enemies & boss:** ground shadows, crawler leg animation, spitter
+  cheek puff, brute shield shine + HP pips, boss crown glow and
+  phase-2 pink eyes.
+- **World:** 3-layer parallax (far hills + tree line 0.12×, mid twisted
+  trees + hanging moss 0.3×, near bushes 0.55×), moon glow, god-ray
+  shafts, glowing fireflies, moss/grass/pebble ground detail,
+  foreground grass strip (1.15×) framing the bottom of the screen.
+- **Particles:** shaped, not dots — wisp sparks are 4-point stars,
+  ink bursts are tumbling leaf diamonds, the rest are soft motes.
+
+## Goal for the PNG sheets (next step, when hand-drawn art is ready)
 
 Keep the exact look the game already has — hand-drawn horror-cute, flat colours, soft dark ink outlines — but redraw it at high resolution so it holds up on large screens and on portals (CrazyGames, Poki). **Same style, higher quality.** No palette change, no character redesign.
 
@@ -34,9 +65,9 @@ Keep the exact look the game already has — hand-drawn horror-cute, flat colour
 
 ## How the swap will work (when the art is ready)
 
-1. Drop the sheets into this folder and add an `assets/loader.js` (or extend `src/art.js`) that loads them with `Image()` and falls back to the current procedural drawing if a sheet fails to load.
+1. Drop the sheets into this folder and add an `assets/loader.js` (or extend `src/art.js`) that loads them with `Image()` and falls back to the current HD procedural drawing if a sheet fails to load. The procedural art is the fallback, not a placeholder to delete.
 2. Replace one character at a time — Milo first, then enemies, then tiles — and playtest after each swap. Never swap everything in one commit.
-3. Keep `src/art.js`'s procedural functions as the fallback: a missing file must never break the game.
+3. The HD procedural poses are the spec for the sheets: same frames, same timing (run cycle 10 fps, blink ~3 s), same hitboxes. A sheet that changes the silhouette changes the game feel — keep the silhouette.
 
 ## What NOT to put here
 

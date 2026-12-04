@@ -15,6 +15,7 @@ import { updateEnemies } from './enemies.js';
 import { updateBoss } from './boss.js';
 import { render } from './art.js';
 import { saveBest, loadBest } from './utils.js';
+import { CG } from './crazygames.js';
 
 function newGame() {
   const w = buildWorld();
@@ -57,13 +58,14 @@ function startGame() {
   state.G.state = 'playing';
   AU.init();
   AU.sfx.click();
+  CG.gameplayStart();
 }
 
 function togglePause() {
   const G = state.G;
   if (!G) return;
-  if (G.state === 'playing') { G.state = 'paused'; AU.sfx.click(); }
-  else if (G.state === 'paused') { G.state = 'playing'; AU.sfx.click(); }
+  if (G.state === 'playing') { G.state = 'paused'; AU.sfx.click(); CG.gameplayStop(); }
+  else if (G.state === 'paused') { G.state = 'playing'; AU.sfx.click(); CG.gameplayStart(); }
 }
 
 function onEnterKey() {
@@ -73,6 +75,7 @@ function onEnterKey() {
   else if (G.state === 'win' || G.state === 'gameover') {
     newGame();
     state.G.state = 'playing';
+    CG.gameplayStart();
   }
 }
 
@@ -115,8 +118,17 @@ function update(dt) {
   if (G.player.dead || (G.boss.dead && G.state === 'playing')) {
     G.winT -= dt;
     if (G.winT <= 0) {
-      if (G.player.dead) { G.state = 'gameover'; saveBest(); }
-      else G.state = 'win';
+      if (G.player.dead) {
+        G.state = 'gameover';
+        saveBest();
+        CG.gameplayStop();
+        CG.showMidgameAd();
+      } else {
+        G.state = 'win';
+        CG.gameplayStop();
+        CG.happyTime();
+        CG.showMidgameAd();
+      }
     }
   }
   updatePlayer(dt);
@@ -136,12 +148,15 @@ cv.addEventListener('pointerdown', () => {
   else if (G && (G.state === 'win' || G.state === 'gameover')) {
     newGame();
     state.G.state = 'playing';
+    CG.gameplayStart();
   }
 });
 
 /* ---- main loop ---- */
 newGame();
+CG.init(); /* no-op off CrazyGames; loads the SDK on the portal build */
 let lastT = performance.now();
+let loadingReported = false;
 
 function frame(now) {
   requestAnimationFrame(frame);
@@ -156,6 +171,7 @@ function frame(now) {
     updateFx(rdt * 0.4);
   }
   render();
+  if (!loadingReported) { loadingReported = true; CG.loadingFinished(); }
   clearPressed();
 }
 

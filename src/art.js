@@ -1,12 +1,19 @@
-// Wisp & the Hollow — art.js
+// Wisp & the Hollow — art.js (HD)
 // All rendering, drawn procedurally on Canvas: no image files.
+// HD system: the canvas backing store is 1920x1080 (see core.js HD=2)
+// and render() scales the context 2x, so every sprite is drawn with
+// supersampled ink lines, two-tone shading and rim light. Milo, Pip and
+// the enemies are drawn from distinct animation poses (idle bob, 4-frame
+// run cycle, jump tuck, fall, attack swing, hurt flash, death poof via
+// particles) — see drawMilo() / drawPip() / drawEnemies().
 // Milo (spiky hair, cream crescent tee, skull mask on his backpack,
 // pink-sole sneakers), Pip the green wisp, the three enemy archetypes,
-// the Hollow King, the parallax woods, HUD, title / pause / win / game-over
-// screens. Palette and value separation follow docs/GDD.md §2:
-// the foreground is always the darkest or brightest thing on screen.
+// the Hollow King, the 3-layer parallax woods, HUD, title / pause /
+// win / game-over screens. Palette and value separation follow
+// docs/GDD.md §2: the foreground is always the darkest or brightest
+// thing on screen.
 
-import { ctx } from './core.js';
+import { ctx, HD } from './core.js';
 import { state } from './core.js';
 import { PAL, VW, VH, GROUND_Y, ROOMS } from './config.js';
 
@@ -51,31 +58,108 @@ function tree(x, base, h, seed, col) {
 function drawBG(cam) {
   const G = state.G;
   const gr = ctx.createLinearGradient(0, 0, 0, VH);
-  gr.addColorStop(0, '#BCCFB2');
-  gr.addColorStop(0.7, PAL.sage);
+  gr.addColorStop(0, '#C2D4B8');
+  gr.addColorStop(0.55, PAL.sage);
   gr.addColorStop(1, '#9DB894');
   ctx.fillStyle = gr;
   ctx.fillRect(0, 0, VW, VH);
-  /* moon */
-  ctx.beginPath(); ctx.arc(800, 86, 34, 0, 7); ctx.fillStyle = 'rgba(242,232,201,0.85)'; ctx.fill();
+  /* moon + glow */
+  const mg = ctx.createRadialGradient(800, 86, 6, 800, 86, 110);
+  mg.addColorStop(0, 'rgba(242,232,201,0.55)');
+  mg.addColorStop(1, 'rgba(242,232,201,0)');
+  ctx.fillStyle = mg;
+  ctx.beginPath(); ctx.arc(800, 86, 110, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(800, 86, 34, 0, 7); ctx.fillStyle = 'rgba(242,232,201,0.9)'; ctx.fill();
   ctx.beginPath(); ctx.arc(786, 78, 30, 0, 7); ctx.fillStyle = 'rgba(169,188,163,0.5)'; ctx.fill();
-  /* far trees 0.2x */
-  for (let i = 0; i < 14; i++) {
-    const fx = i * 190 - ((cam.x * 0.2) % 190);
-    tree(fx, GROUND_Y + 30, 190 + (i % 3) * 36, i * 1.7, '#8FA98C');
-  }
-  /* near trees 0.5x */
-  for (let j = 0; j < 10; j++) {
-    const nx = j * 260 - ((cam.x * 0.5) % 260) + 60;
-    tree(nx, GROUND_Y + 40, 250 + (j % 3) * 44, j * 2.3 + 9, '#77917C');
-  }
-  /* fireflies */
-  ctx.fillStyle = 'rgba(143,227,136,0.7)';
-  for (let k = 0; k < 16; k++) {
+  /* god-ray shafts */
+  ctx.save();
+  ctx.globalAlpha = 0.07;
+  ctx.fillStyle = '#FBF6E3';
+  ctx.beginPath();
+  ctx.moveTo(620, 0); ctx.lineTo(700, 0); ctx.lineTo(560, VH); ctx.lineTo(440, VH);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(300, 0); ctx.lineTo(340, 0); ctx.lineTo(240, VH); ctx.lineTo(170, VH);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  /* LAYER 1 — far hills + distant tree line, 0.12x */
+  ctx.fillStyle = '#A3B99B';
+  for (let i = 0; i < 8; i++) {
+    const hx = i * 260 - ((cam.x * 0.12) % 260) - 60;
     ctx.beginPath();
-    ctx.arc(((k * 173) % VW) + Math.sin(G.time + k) * 16, 120 + ((k * 67) % 260) + Math.cos(G.time * 0.8 + k) * 8, 2, 0, 7);
+    ctx.ellipse(hx, GROUND_Y + 46, 190, 62, 0, Math.PI, 0);
     ctx.fill();
   }
+  ctx.fillStyle = '#93AB8D';
+  for (let i = 0; i < 18; i++) {
+    const fx = i * 120 - ((cam.x * 0.12) % 120);
+    ctx.beginPath();
+    ctx.moveTo(fx, GROUND_Y + 34);
+    ctx.lineTo(fx + 14, GROUND_Y - 26 - (i % 3) * 12);
+    ctx.lineTo(fx + 28, GROUND_Y + 34);
+    ctx.closePath();
+    ctx.fill();
+  }
+  /* LAYER 2 — mid twisted trees + hanging moss, 0.3x */
+  for (let j = 0; j < 10; j++) {
+    const nx = j * 260 - ((cam.x * 0.3) % 260) + 60;
+    tree(nx, GROUND_Y + 40, 250 + (j % 3) * 44, j * 2.3 + 9, '#77917C');
+    /* hanging moss strands */
+    ctx.strokeStyle = 'rgba(78,107,92,0.7)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(nx + 30, GROUND_Y - 120);
+    ctx.quadraticCurveTo(nx + 34, GROUND_Y - 92, nx + 28, GROUND_Y - 76);
+    ctx.stroke();
+  }
+  /* LAYER 3 — near bushes + tall grass silhouettes, 0.55x */
+  ctx.fillStyle = '#6E8B7A';
+  for (let k = 0; k < 12; k++) {
+    const bx = k * 180 - ((cam.x * 0.55) % 180) - 20;
+    ctx.beginPath();
+    ctx.ellipse(bx, GROUND_Y + 44, 66, 26, 0, Math.PI, 0);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(bx - 30, GROUND_Y + 34, 16, 0, 7);
+    ctx.arc(bx + 28, GROUND_Y + 36, 13, 0, 7);
+    ctx.fill();
+  }
+  /* fireflies with glow */
+  for (let k = 0; k < 16; k++) {
+    const fx = ((k * 173) % VW) + Math.sin(G.time + k) * 16;
+    const fy = 120 + ((k * 67) % 260) + Math.cos(G.time * 0.8 + k) * 8;
+    const fg = ctx.createRadialGradient(fx, fy, 0.5, fx, fy, 9);
+    fg.addColorStop(0, 'rgba(143,227,136,0.8)');
+    fg.addColorStop(1, 'rgba(143,227,136,0)');
+    ctx.fillStyle = fg;
+    ctx.beginPath(); ctx.arc(fx, fy, 9, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(242,232,201,0.9)';
+    ctx.beginPath(); ctx.arc(fx, fy, 1.8, 0, 7); ctx.fill();
+  }
+}
+
+/** Foreground grass — drawn after the world, in front of the action.
+ *  Only the bottom strip, sparse, so it frames the scene without
+ *  hiding gameplay. Parallax 1.15x: it moves slightly faster than the world. */
+function drawForeground(cam) {
+  ctx.save();
+  ctx.strokeStyle = '#4E6B5C';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 26; i++) {
+    const gx = i * 82 - ((cam.x * 1.15) % 82) - 10;
+    const sway = Math.sin(state.G.time * 1.4 + i) * 3;
+    const h = 14 + (i % 3) * 7;
+    ctx.beginPath();
+    ctx.moveTo(gx, VH);
+    ctx.quadraticCurveTo(gx + sway, VH - h * 0.6, gx + sway * 1.6, VH - h);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(gx + 9, VH);
+    ctx.quadraticCurveTo(gx + 9 - sway, VH - h * 0.5, gx + 6 - sway, VH - h * 0.7);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawWorld(cam) {
@@ -118,17 +202,34 @@ function drawWorld(cam) {
     }
     ctx.fillStyle = '#5C7A66';
     ctx.fillRect(x, s.y, s.w, s.h);
+    /* underside shading + pebbles (deterministic per tile, no flicker) */
+    ctx.fillStyle = 'rgba(35,35,43,0.22)';
+    ctx.fillRect(x, s.y + s.h - 16, s.w, 16);
     ctx.fillStyle = '#47634F';
     for (let d = 0; d < s.w; d += 46) {
       ctx.fillRect(x + d + 8, s.y + 26, 22, 5);
       ctx.fillRect(x + d + 22, s.y + 52, 16, 5);
+      ctx.beginPath();
+      ctx.arc(x + d + 34, s.y + s.h - 8, 2.4, 0, 7);
+      ctx.fillStyle = '#6B8A76';
+      ctx.fill();
+      ctx.fillStyle = '#47634F';
     }
     ctx.fillStyle = PAL.teal;
     ctx.fillRect(x, s.y, s.w, 13);
+    /* moss tufts along the top edge */
     ctx.fillStyle = PAL.wisp2;
     for (let g = 0; g < s.w; g += 26) {
       ctx.fillRect(x + g + ((g * 7) % 9), s.y - 4, 4, 6);
       ctx.fillRect(x + g + 9, s.y - 3, 3, 5);
+    }
+    ctx.strokeStyle = '#3E7D3A';
+    ctx.lineWidth = 1.6;
+    for (let g = 13; g < s.w; g += 52) {
+      ctx.beginPath();
+      ctx.moveTo(x + g, s.y);
+      ctx.quadraticCurveTo(x + g + 2, s.y - 7, x + g + 5, s.y - 9);
+      ctx.stroke();
     }
     ctx.strokeStyle = 'rgba(35,35,43,0.55)';
     ctx.lineWidth = 2;
@@ -248,13 +349,34 @@ function drawPip(cam) {
   const pip = G.pip;
   const x = pip.x - cam.x;
   const y = pip.y;
-  const sq = 1 + Math.sin(pip.t * 5) * 0.08;
+  /* soft glow halo — Pip is a light source, not just a blob */
+  const gl = ctx.createRadialGradient(x, y, 2, x, y, 30);
+  gl.addColorStop(0, 'rgba(143,227,136,0.45)');
+  gl.addColorStop(1, 'rgba(143,227,136,0)');
+  ctx.fillStyle = gl;
+  ctx.beginPath(); ctx.arc(x, y, 30, 0, 7); ctx.fill();
+  /* squash-and-stretch cycle: tall on the rise, wide on the fall */
+  const bob = Math.sin(pip.t * 5);
+  const sq = 1 + bob * 0.1;
+  const wide = 1 - bob * 0.07;
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(2 - sq > 0 ? 1 / sq : 1, sq);
+  ctx.scale(wide, sq);
+  /* wisp tail */
+  ctx.beginPath();
+  ctx.moveTo(-6, 8);
+  ctx.quadraticCurveTo(-3, 16 + bob * 3, 0, 12);
+  ctx.quadraticCurveTo(3, 16 + bob * 3, 6, 8);
+  ctx.closePath();
+  ink(PAL.wisp2, PAL.ink, 1.8);
   ctx.beginPath();
   ctx.ellipse(0, 0, 10, 11.5, 0, 0, 7);
   ink(G.player.invuln > 0.4 ? '#CFF5C9' : PAL.wisp, PAL.ink, 2.2);
+  /* top highlight — the light catches Pip's head */
+  ctx.fillStyle = 'rgba(251,246,227,0.75)';
+  ctx.beginPath();
+  ctx.ellipse(-3, -6, 4, 2.6, -0.5, 0, 7);
+  ctx.fill();
   ctx.beginPath();
   ctx.arc(-3.4, -1.5, 1.6, 0, 7);
   ctx.arc(3.4, -1.5, 1.6, 0, 7);
@@ -268,6 +390,25 @@ function drawPip(cam) {
   ctx.restore();
 }
 
+/** Milo's animation pose, derived from physics state (never from timers
+ *  alone, so the sprite can never disagree with the movement):
+ *  idle (breathing bob) · run (4-frame cycle) · jump (tuck) · fall
+ *  (split legs, arms out) · attack (strap swing) · hurt (invuln flash). */
+function miloPose(p) {
+  if (p.atkT > 0) return 'attack';
+  if (!p.onGround) return p.vy < 0 ? 'jump' : 'fall';
+  if (Math.abs(p.vx) > 20) return 'run';
+  return 'idle';
+}
+
+/* 4-frame run cycle: [front leg, back leg, body bob, arm swing]. */
+const RUN_FRAMES = [
+  [7, -7, 0, 3],
+  [2, 2, -1.6, 0],
+  [-7, 7, 0, -3],
+  [-2, -2, -1.6, 0],
+];
+
 function drawMilo(cam) {
   const G = state.G;
   const p = G.player;
@@ -275,25 +416,51 @@ function drawMilo(cam) {
   const cx = p.x + p.w / 2 - cam.x;
   const by = p.y + p.h;
   const blink = p.invuln > 0 && (Math.floor(G.time * 16) % 2 === 0);
+  const eyeBlink = (G.time % 3.4) < 0.12; /* natural blink every ~3s */
+  const pose = miloPose(p);
+  const runFrame = RUN_FRAMES[Math.floor(p.animT * 10) % 4];
+  let l1 = 0, l2 = 0, bob = 0, armSwing = 0, lean = 0;
+  if (pose === 'run') { [l1, l2, bob, armSwing] = runFrame; lean = 0.1; }
+  else if (pose === 'jump') { l1 = 6; l2 = -4; bob = -2; armSwing = -6; }
+  else if (pose === 'fall') { l1 = 4; l2 = -6; bob = 0; armSwing = 7; }
+  else if (pose === 'idle') { bob = Math.sin(p.animT * 2.2) * 1.2; }
+  else if (pose === 'attack') { l1 = 4; l2 = -3; lean = 0.16; }
+  /* soft ground shadow — fades when Milo is high in the air */
+  const airH = Math.max(0, (GROUND_Y - by) / 220);
+  ctx.fillStyle = 'rgba(35,35,43,' + (0.24 * Math.max(0, 1 - airH)).toFixed(3) + ')';
+  ctx.beginPath();
+  ctx.ellipse(cx, GROUND_Y + 3, 15 * (1 - airH * 0.3), 3.6, 0, 0, 7);
+  ctx.fill();
   ctx.save();
-  ctx.translate(cx, by);
+  ctx.translate(cx, by + bob);
   const sqY = 1 + p.squash * 0.55;
   const sqX = 1 - p.squash * 0.4;
   ctx.scale(p.face * sqX, sqY);
+  ctx.rotate(lean);
   if (blink) ctx.globalAlpha = 0.35;
-  const run = p.onGround && Math.abs(p.vx) > 20;
+  const run = pose === 'run';
   const ph = p.animT * 13;
-  let l1 = run ? Math.sin(ph) * 7 : 0;
-  let l2 = run ? -Math.sin(ph) * 7 : 0;
-  if (!p.onGround) { l1 = 5; l2 = -3; }
   /* backpack (behind body, on the back = -x side) */
   ctx.fillStyle = '#3A3F4A';
   rr(-19, -40, 13, 22, 5);
   ink(null, PAL.ink, 2.2);
+  /* backpack shading + strap */
+  ctx.fillStyle = 'rgba(35,35,43,0.25)';
+  ctx.fillRect(-19, -24, 13, 6);
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-19, -34); ctx.lineTo(-6, -34);
+  ctx.stroke();
   /* skull mask hanging on backpack */
   ctx.beginPath();
   ctx.arc(-13, -26, 7.5, 0, 7);
   ink('#F7F3E6', PAL.ink, 2);
+  /* mask shading: cheek shadow on the lower half */
+  ctx.fillStyle = 'rgba(35,35,43,0.12)';
+  ctx.beginPath();
+  ctx.arc(-13, -23, 6, 0.3, Math.PI - 0.3);
+  ctx.fill();
   ctx.beginPath();
   ctx.arc(-15.6, -27, 2.1, 0, 7);
   ctx.arc(-10.4, -27, 2.1, 0, 7);
@@ -311,13 +478,22 @@ function drawMilo(cam) {
   ctx.fillStyle = PAL.cream2;
   rr(-9 + l1, -6, 12, 6, 3); ink(null, PAL.ink, 1.8);
   rr(0 + l2, -6, 12, 6, 3); ink(null, PAL.ink, 1.8);
+  /* laces */
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-5 + l1, -4); ctx.lineTo(-1 + l1, -4);
+  ctx.moveTo(4 + l2, -4); ctx.lineTo(8 + l2, -4);
+  ctx.stroke();
   ctx.fillStyle = PAL.pink;
   ctx.fillRect(-9 + l1, -1.6, 12, 2.2);
   ctx.fillRect(0 + l2, -1.6, 12, 2.2);
-  /* torso: cream tee with black crescent */
+  /* torso: cream tee with black crescent + shading */
   ctx.fillStyle = PAL.cream;
   rr(-10, -41, 20, 25, 6);
   ink(null, PAL.ink, 2.4);
+  ctx.fillStyle = 'rgba(35,35,43,0.14)';
+  ctx.fillRect(-10, -20, 20, 4);
   ctx.beginPath(); ctx.arc(2.5, -29, 4.6, 0, 7); ctx.fillStyle = PAL.ink; ctx.fill();
   ctx.beginPath(); ctx.arc(4.6, -30, 3.9, 0, 7); ctx.fillStyle = PAL.cream; ctx.fill();
   /* arm + attack strap */
@@ -334,32 +510,65 @@ function drawMilo(cam) {
     ctx.beginPath();
     ctx.arc(14, -24, 24, -0.7 + sw * 0.9, 0.25 + sw * 0.9);
     ctx.stroke();
+    /* impact star at the arc tip */
+    ctx.fillStyle = 'rgba(232,179,75,0.9)';
+    ctx.beginPath();
+    ctx.arc(30, -14 + sw * 14, 3, 0, 7);
+    ctx.fill();
   } else {
     ctx.strokeStyle = PAL.skin;
     ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(8, -36);
-    ctx.lineTo(11, -22 + (run ? Math.sin(ph) * 3 : 0));
+    ctx.lineTo(11, -22 + armSwing + (run ? Math.sin(ph) * 3 : 0));
+    ctx.stroke();
+    /* hand */
+    ctx.fillStyle = PAL.skin;
+    ctx.beginPath();
+    ctx.arc(11, -22 + armSwing, 3, 0, 7);
+    ctx.fill();
+    ctx.strokeStyle = PAL.ink;
+    ctx.lineWidth = 1.4;
     ctx.stroke();
   }
   /* head */
   ctx.beginPath();
   ctx.arc(1, -52, 12.5, 0, 7);
   ink(PAL.skin, PAL.ink, 2.4);
-  /* huge oval eyes */
+  /* hair shadow on the forehead */
+  ctx.fillStyle = 'rgba(23,23,28,0.14)';
   ctx.beginPath();
-  ctx.ellipse(5, -52, 3.6, 5.6, 0, 0, 7);
-  ctx.ellipse(11.5, -52, 3.2, 5.2, 0, 0, 7);
-  ctx.fillStyle = '#FFFFFF';
+  ctx.arc(1, -58, 11, 0.15 * Math.PI, 0.85 * Math.PI);
   ctx.fill();
-  ctx.strokeStyle = PAL.ink;
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(6, -50.6, 1.3, 0, 7);
-  ctx.arc(12.4, -50.6, 1.2, 0, 7);
-  ctx.fillStyle = PAL.ink;
-  ctx.fill();
+  /* huge oval eyes (or blink lines) */
+  if (eyeBlink) {
+    ctx.strokeStyle = PAL.ink;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(1.5, -52); ctx.lineTo(8.5, -52);
+    ctx.moveTo(9.5, -52); ctx.lineTo(14.5, -52);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.ellipse(5, -52, 3.6, 5.6, 0, 0, 7);
+    ctx.ellipse(11.5, -52, 3.2, 5.2, 0, 0, 7);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = PAL.ink;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(6, -50.6, 1.3, 0, 7);
+    ctx.arc(12.4, -50.6, 1.2, 0, 7);
+    ctx.fillStyle = PAL.ink;
+    ctx.fill();
+    /* eye shine */
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath();
+    ctx.arc(6.6, -53.4, 0.9, 0, 7);
+    ctx.arc(13, -53.4, 0.8, 0, 7);
+    ctx.fill();
+  }
   /* blush + mouth */
   ctx.fillStyle = 'rgba(232,138,160,0.55)';
   ctx.beginPath();
@@ -370,7 +579,7 @@ function drawMilo(cam) {
   ctx.strokeStyle = PAL.ink;
   ctx.lineWidth = 1.3;
   ctx.stroke();
-  /* wild spiky hair */
+  /* wild spiky hair, two-tone: base + highlight strands */
   ctx.beginPath();
   const hx = -12, hy = -58;
   ctx.moveTo(hx, hy + 4); ctx.lineTo(hx - 4, hy - 6); ctx.lineTo(hx + 1, hy - 3);
@@ -380,6 +589,21 @@ function drawMilo(cam) {
   ctx.lineTo(hx + 23, hy + 5); ctx.lineTo(hx + 15, hy + 1); ctx.lineTo(hx + 7, hy + 3);
   ctx.closePath();
   ink(PAL.hair, PAL.ink, 2);
+  ctx.strokeStyle = '#3A3A44';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(hx + 4, hy - 8); ctx.lineTo(hx + 7, hy - 3);
+  ctx.moveTo(hx + 11, hy - 10); ctx.lineTo(hx + 14, hy - 4);
+  ctx.moveTo(hx + 18, hy - 7); ctx.lineTo(hx + 20, hy - 2);
+  ctx.stroke();
+  /* double-jump rim light: Pip's glow catches the hair */
+  if (G.doubleJump) {
+    ctx.strokeStyle = 'rgba(143,227,136,0.85)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(hx + 19, hy - 11); ctx.lineTo(hx + 20, hy - 2); ctx.lineTo(hx + 25, hy - 5);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -394,6 +618,11 @@ function drawEnemies(cam) {
     const flash = e.flash > 0;
     ctx.save();
     ctx.translate(cx, by);
+    /* soft ground shadow — enemies read as standing on the world */
+    ctx.fillStyle = 'rgba(35,35,43,0.2)';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, e.w * 0.42, 3.2, 0, 0, 7);
+    ctx.fill();
     if (e.type === 'crawler') {
       const wig = Math.sin(G.time * 16 + e.home) * 1.6;
       ctx.fillStyle = flash ? '#FFFFFF' : PAL.ink;
@@ -518,6 +747,17 @@ function drawBoss(cam) {
   const tele = b.state.indexOf('tele') === 0;
   if (tele && (Math.floor(G.time * 10) % 2 === 0)) ctx.globalAlpha = 0.55;
   if (b.state === 'spin') ctx.rotate(Math.sin(G.time * 30) * 0.16);
+  /* soft ground shadow */
+  ctx.fillStyle = 'rgba(35,35,43,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 52, 5, 0, 0, 7);
+  ctx.fill();
+  /* crown glow — the stolen light leaks out around the skull */
+  const cg = ctx.createRadialGradient(0, -110, 4, 0, -110, 70);
+  cg.addColorStop(0, 'rgba(232,179,75,0.35)');
+  cg.addColorStop(1, 'rgba(232,179,75,0)');
+  ctx.fillStyle = cg;
+  ctx.beginPath(); ctx.arc(0, -110, 70, 0, 7); ctx.fill();
   /* shadow cloak */
   ctx.beginPath();
   ctx.moveTo(-46, -58);
@@ -596,15 +836,46 @@ function drawProjectiles(cam) {
     ctx.arc(s.x - cam.x - 2, s.y - 2, 2.2, 0, 7);
     ctx.fill();
   });
+  /* Particles — shaped, not just dots: wisp sparks are 4-point stars,
+   *  ink/shadow bursts are tumbling leaf diamonds, everything else is a
+   *  soft round mote. Shape is derived from colour, so no data change
+   *  was needed in utils.js. */
   G.parts.forEach((q) => {
     const a = 1 - q.t / q.life;
+    const px = q.x - cam.x;
+    ctx.save();
     ctx.globalAlpha = a;
-    ctx.fillStyle = q.col;
-    ctx.beginPath();
-    ctx.arc(q.x - cam.x, q.y, q.sz, 0, 7);
-    ctx.fill();
-    ctx.globalAlpha = 1;
+    ctx.translate(px, q.y);
+    if (q.col === PAL.wisp || q.col === PAL.wisp2 || q.col === '#FFF' || q.col === PAL.cream) {
+      /* 4-point sparkle */
+      ctx.fillStyle = q.col;
+      ctx.beginPath();
+      ctx.moveTo(0, -q.sz * 1.6);
+      ctx.quadraticCurveTo(q.sz * 0.4, -q.sz * 0.4, q.sz * 1.6, 0);
+      ctx.quadraticCurveTo(q.sz * 0.4, q.sz * 0.4, 0, q.sz * 1.6);
+      ctx.quadraticCurveTo(-q.sz * 0.4, q.sz * 0.4, -q.sz * 1.6, 0);
+      ctx.quadraticCurveTo(-q.sz * 0.4, -q.sz * 0.4, 0, -q.sz * 1.6);
+      ctx.fill();
+    } else if (q.col === PAL.ink || q.col === '#4A4A55' || q.col === '#2E2E38') {
+      /* tumbling leaf diamond */
+      ctx.rotate(q.t * 6 + q.x * 0.01);
+      ctx.fillStyle = q.col;
+      ctx.beginPath();
+      ctx.moveTo(0, -q.sz);
+      ctx.lineTo(q.sz * 0.7, 0);
+      ctx.lineTo(0, q.sz);
+      ctx.lineTo(-q.sz * 0.7, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = q.col;
+      ctx.beginPath();
+      ctx.arc(0, 0, q.sz, 0, 7);
+      ctx.fill();
+    }
+    ctx.restore();
   });
+  ctx.globalAlpha = 1;
   ctx.font = 'bold 14px Nunito';
   ctx.textAlign = 'center';
   G.floats.forEach((f) => {
@@ -775,10 +1046,15 @@ function drawHUDTitle() {
   ctx.fillText('Click / tap the game or press Enter to start · On phones, touch buttons appear below the game', VW / 2, y + 40);
 }
 
-/** Top-level render — called every frame by main.js. */
+/** Top-level render — called every frame by main.js.
+ *  HD: the context is scaled 2x for the whole frame, so every draw call
+ *  below works in logical 960x540 coordinates while the backing store
+ *  is 1920x1080 (see core.js). The transform is re-applied every frame
+ *  so no caller can leave it in a scaled/translated state. */
 export function render() {
   const G = state.G;
   const cam = G.cam;
+  ctx.setTransform(HD, 0, 0, HD, 0, 0);
   const shx = (Math.random() - 0.5) * 2 * G.shake * G.shake * 13;
   const shy = (Math.random() - 0.5) * 2 * G.shake * G.shake * 9;
   ctx.save();
@@ -790,6 +1066,7 @@ export function render() {
   drawPip(cam);
   drawMilo(cam);
   drawProjectiles(cam);
+  drawForeground(cam);
   ctx.restore();
   /* vignette */
   const vg = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.42, VW / 2, VH / 2, VH * 0.95);

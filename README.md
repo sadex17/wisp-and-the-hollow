@@ -49,21 +49,25 @@ wisp-and-the-hollow/
 ├── src/
 │   ├── main.js         # Entry point: game object, state machine, frame loop
 │   ├── config.js       # Tuning knobs, palette, rooms (change values here)
-│   ├── core.js         # Canvas handle + shared game-state holder
+│   ├── core.js         # Canvas handle (1920×1080 HD backing) + game-state holder
 │   ├── input.js        # Keyboard + touch input (no game logic)
 │   ├── level.js        # World builder: 3 rooms, enemies, boss, pickups
 │   ├── player.js       # Milo: run/jump/dash/attack, collision, pickups
 │   ├── enemies.js      # Crawler / Spitter / Brute AI + bolts & spores
 │   ├── boss.js         # Hollow King FSM: slam, summon, enraged spin
 │   ├── combat.js       # All damage: hurt, melee arc, Brute shield, boss HP
-│   ├── art.js          # All procedural Canvas drawing + HUD + screens
+│   ├── art.js          # HD procedural Canvas drawing + HUD + screens
 │   ├── audio.js        # Procedural WebAudio: pad, combat layer, all SFX
+│   ├── crazygames.js   # Guarded CrazyGames SDK v3 (no-op off-portal)
 │   ├── ui.js           # Sound / fullscreen / pause buttons
 │   └── style.css       # Page + game-shell styling
+├── scripts/
+│   └── build-crazygames.mjs  # Portal build: strips fonts, checks size/URLs
 ├── docs/
-│   └── GDD.md          # Full Game Design Document (concept → tuning knobs)
+│   ├── GDD.md          # Full Game Design Document (concept → tuning knobs)
+│   └── crazygames.md   # CrazyGames submission + QA + payout guide
 ├── assets/
-│   └── README.md       # HD art upgrade plan (sprite sheets, same style)
+│   └── README.md       # HD art system spec + PNG sprite-sheet plan
 ├── LICENSE
 ├── package.json
 └── .gitignore
@@ -72,19 +76,29 @@ wisp-and-the-hollow/
 ## 🛠️ Tech stack
 
 - **HTML5 Canvas + vanilla JavaScript (ES modules)** — zero dependencies, zero build step, runs anywhere a browser runs.
-- **Procedural art** — Milo, Pip, enemies and the boss are Canvas paths with ink outlines (`src/art.js`).
+- **HD procedural art** — 1920×1080 backing store (2× supersampling), Milo/Pip/enemies drawn with distinct animation poses, 3-layer parallax, shaped particles (`src/art.js`, spec in `assets/README.md`).
 - **Procedural audio** — WebAudio oscillators + filtered noise; adaptive exploration/combat layers (`src/audio.js`).
 - **Game feel** — coyote time, jump buffering, variable jump height, hit-stop, trauma-based screen shake, squash & stretch, particles, dash trails.
 
 ## 🗺️ Roadmap
 
 - [x] Vertical slice: 3 rooms, 6 wisps, 3 enemies, 2-phase boss — **done, playable**
-- [ ] **HD art upgrade** — replace procedural drawings with hand-drawn sprite sheets in the same sage / cream / charcoal / wisp-green style (see `assets/README.md`)
-- [ ] **CrazyGames** — integrate the CrazyGames SDK (ads, gameplay events), submit for QA
+- [x] **HD art** — 2× supersampled procedural sprites, animation poses, 3-layer parallax, shaped particles — **done** (hand-drawn PNG sprite sheets in the same style remain a later step, see `assets/README.md`)
+- [x] **CrazyGames SDK** — guarded SDK v3 integration + portal build script (`npm run build:crazygames`) — **done, code-ready; submission not done yet** (see [`docs/crazygames.md`](docs/crazygames.md))
+- [ ] **CrazyGames submission** — create the free developer account, do the Tipalti/Algeria payout pre-check first, upload the ZIP, QA, Basic Launch
 - [ ] **Poki** — submit for curation once retention is proven (≥25% play 3+ min)
 - [ ] **itch.io** — free browser build with donations, downloadable build for sale
 - [ ] **GameDistribution / Playgama** — non-exclusive syndication for ad revenue
 - [ ] Soundtrack: replace the procedural pad with a recorded acoustic track (same mood)
+
+## 🎮 CrazyGames build
+
+```bash
+npm run build:crazygames   # builds dist-crazygames/ (~100 KB), runs size + URL checks
+npx serve dist-crazygames  # open http://localhost:3000/?portal=crazygames to test the SDK path
+```
+
+The SDK only loads on `*.crazygames.com` or with `?portal=crazygames` — everywhere else it is a silent no-op, so the base game never depends on it. Full submission, QA checklist and payout guide: [`docs/crazygames.md`](docs/crazygames.md). **Do the payout pre-check first:** Grey USD does not work for Algeria (EUR only), and whether Tipalti offers a EUR wire for Algeria is unverified — test it in the CrazyGames Developer Portal before counting on the route.
 
 ## 📖 Design document
 
