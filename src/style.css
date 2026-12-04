@@ -1,0 +1,45 @@
+/* Wisp & the Hollow — style.css
+   Page + game-shell styling. Palette matches the in-game art
+   (docs/GDD.md §2): sage, cream, charcoal, wisp green. */
+
+:root{
+  --sage:#A9BCA3; --sage2:#93AB8D; --teal:#6E8B7A; --teal-d:#4E6B5C;
+  --cream:#F2E8C9; --cream2:#FBF6E3; --ink:#23232B; --hair:#17171C;
+  --wisp:#8FE388; --wisp2:#5FBF5A; --pink:#E58AA0; --amber:#E8B34B;
+  --paper:#F7F1DC; --card:#FFFDF2;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--sage);color:var(--ink);font-family:'Nunito',system-ui,sans-serif;line-height:1.55}
+h1,h2,h3,.hand{font-family:'Gaegu',cursive}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px 64px}
+/* ---------- game shell ---------- */
+.game-shell{max-width:1060px;margin:0 auto;padding:14px 16px 0}
+.game-frame{background:var(--ink);border:4px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 14px 0 rgba(35,35,43,.18),0 24px 48px rgba(35,35,43,.25)}
+.game-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--cream);padding:8px 12px;border-bottom:3px solid var(--ink)}
+.game-top .ttl{font-family:'Gaegu',cursive;font-size:1.35rem;font-weight:700;line-height:1}
+.game-top .sub{font-size:.8rem;font-weight:700;color:var(--teal-d)}
+.btn{font-family:'Gaegu',cursive;font-size:1.05rem;font-weight:700;background:var(--ink);color:var(--cream);border:3px solid var(--ink);border-radius:999px;padding:6px 16px;min-height:40px;cursor:pointer}
+.btn.alt{background:var(--cream);color:var(--ink)}
+.btn:active{transform:translateY(2px)}
+canvas#game{display:block;width:100%;height:auto;background:#A9BCA3;touch-action:none}
+.touch{display:none;gap:8px;padding:10px;background:var(--cream);border-top:3px solid var(--ink);flex-wrap:wrap}
+.touch .grp{display:flex;gap:8px}
+.touch .sp{flex:1}
+.tbtn{width:58px;height:58px;border-radius:50%;border:3px solid var(--ink);background:var(--cream2);font-family:'Gaegu',cursive;font-size:1.3rem;font-weight:700;color:var(--ink);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+.tbtn.on{background:var(--wisp)}
+@media(max-width:560px){.tbtn{width:43px;height:43px;font-size:1rem}.touch{gap:5px;padding:8px 6px}.touch .grp{gap:5px}.touch .sp{flex:1 1 4px}}
+@media (pointer:coarse){.touch{display:flex}}
+.controls-strip{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 4px 2px;font-size:.85rem;font-weight:700;color:#33473B}
+.controls-strip b{background:var(--ink);color:var(--cream);border-radius:6px;padding:1px 7px;font-family:'JetBrains Mono',monospace;font-size:.78rem}
+/* ---------- page sections ---------- */
+.hero-note{background:var(--cream);border:3px solid var(--ink);border-radius:16px;padding:18px 20px;margin:22px 0 8px;box-shadow:6px 6px 0 rgba(35,35,43,.25)}
+.hero-note h1{margin:0 0 4px;font-size:2.2rem;line-height:1.05}
+.hero-note p{margin:6px 0}
+section.doc{background:var(--card);border:3px solid var(--ink);border-radius:16px;padding:20px 22px;margin:18px 0;box-shadow:6px 6px 0 rgba(35,35,43,.18)}
+section.doc h2{margin:0 0 6px;font-size:1.7rem;border-bottom:3px dashed var(--teal);padding-bottom:6px}
+section.doc h3{margin:18px 0 4px;font-size:1.25rem}
+section.doc p,section.doc li{font-size:.97rem}
+section.doc ul{margin:6px 0 6px 18px;padding:0}
+footer{font-size:.85rem;color:#33473B;text-align:center;padding:10px}
+kbd{background:var(--ink);color:var(--cream);border-radius:5px;padding:0 6px;font-family:'JetBrains Mono',monospace;font-size:.82em}

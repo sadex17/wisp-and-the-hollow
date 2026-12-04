@@ -1,0 +1,17 @@
+# Dependencies / local tooling
+node_modules/
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Build outputs (none yet — no build step; keep this for later)
+dist/
+build/
+*.zip
+
+# Local test artefacts
+*.log

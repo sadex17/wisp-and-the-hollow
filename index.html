@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Wisp &amp; the Hollow — a hand-drawn horror-cute action-platformer. Milo and Pip cross the Hollow Woods, recover the 6 Lost Wisps, and face the Hollow King. Playable in the browser, no install.">
+<link rel="icon" href="data:,">
+<title>Wisp &amp; the Hollow — Playable Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+
+<div class="game-shell">
+  <div class="game-frame">
+    <div class="game-top">
+      <div>
+        <div class="ttl">🌿 Wisp &amp; the Hollow</div>
+        <div class="sub">Milo &amp; Pip vs. the Hollow King — collect 6 Lost Wisps</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn alt" id="btnSound" type="button">🔊 Sound: On</button>
+        <button class="btn alt" id="btnFull" type="button">⛶ Fullscreen</button>
+        <button class="btn" id="btnPause" type="button">⏸ Pause</button>
+      </div>
+    </div>
+    <canvas id="game" width="960" height="540" aria-label="Wisp and the Hollow game canvas"></canvas>
+    <div class="touch" id="touchBar">
+      <div class="grp">
+        <button class="tbtn" id="tLeft" type="button" aria-label="Move left">◀</button>
+        <button class="tbtn" id="tRight" type="button" aria-label="Move right">▶</button>
+        <button class="tbtn" id="tDown" type="button" aria-label="Drop through platform">▼</button>
+      </div>
+      <div class="sp"></div>
+      <div class="grp">
+        <button class="tbtn" id="tShoot" type="button" aria-label="Pip wisp shot">✦</button>
+        <button class="tbtn" id="tDash" type="button" aria-label="Dash">💨</button>
+        <button class="tbtn" id="tAtk" type="button" aria-label="Attack">⚔</button>
+        <button class="tbtn" id="tJump" type="button" aria-label="Jump">▲</button>
+      </div>
+    </div>
+  </div>
+  <div class="controls-strip">
+    <span><b>A / D</b> move</span><span><b>Space / W</b> jump (hold = higher)</span>
+    <span><b>J / X</b> strap swing</span><span><b>L</b> Pip wisp shot</span>
+    <span><b>K / C</b> dash</span><span><b>S / ↓</b> drop through platforms</span>
+    <span><b>P / Esc</b> pause</span><span>Tap the game, then press <b>Enter</b> to start</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="hero-note">
+    <h1>Wisp &amp; the Hollow</h1>
+    <p><strong>The pitch:</strong> The Hollow has stolen the town's light. <strong>Milo</strong>, a small kid in a cream crescent tee who carries a white skull mask and a backpack, crosses the Hollow Woods with <strong>Pip</strong>, a bright-green wisp riding in that backpack. Together they recover the <strong>6 Lost Wisps</strong> and face the <strong>Hollow King</strong>.</p>
+    <p>Everything in this game — Milo's spiky hair, the skull mask, Pip, every enemy, every sound — is drawn and synthesised in code. No image files, no audio files.</p>
+    <p style="margin-bottom:0">📖 Full design document: <a href="docs/GDD.md"><strong>docs/GDD.md</strong></a> — concept, player kit, enemies, palette, ASCII level maps, audio plan and tuning knobs.</p>
+  </div>
+  <footer>Wisp &amp; the Hollow — a hand-coded vertical slice. All art and audio generated procedurally in your browser.</footer>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
